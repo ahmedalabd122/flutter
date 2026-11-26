@@ -96,6 +96,46 @@ void main() {
     });
   });
 
+  group('loadPackageConfigWithLogging', () {
+    late FileSystem fileSystem;
+    late BufferLogger logger;
+
+    setUp(() {
+      fileSystem = MemoryFileSystem.test();
+      logger = BufferLogger.test();
+    });
+
+    test('suggests "flutter pub get" if the package config of a package does not exist', () async {
+      fileSystem.file('pubspec.yaml').writeAsStringSync('name: my_app\n');
+      final File packageConfigFile = fileSystem.file('.dart_tool/package_config.json');
+
+      await expectLater(
+        loadPackageConfigWithLogging(packageConfigFile, logger: logger),
+        throwsToolExit(),
+      );
+      expect(
+        logger.errorText,
+        '.dart_tool/package_config.json does not exist.\n'
+        'Did you run "flutter pub get" in this directory?\n',
+      );
+    });
+
+    test('suggests a different directory if the package config and the pubspec.yaml do not '
+        'exist', () async {
+      final File packageConfigFile = fileSystem.file('.dart_tool/package_config.json');
+
+      await expectLater(
+        loadPackageConfigWithLogging(packageConfigFile, logger: logger),
+        throwsToolExit(),
+      );
+      expect(
+        logger.errorText,
+        '.dart_tool/package_config.json does not exist.\n'
+        'Did you run this command from the same directory as your pubspec.yaml file?\n',
+      );
+    });
+  });
+
   group('currentPackageConfig', () {
     late FileSystem fileSystem;
     late BufferLogger logger;

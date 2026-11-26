@@ -152,11 +152,13 @@ Future<PackageConfig> loadPackageConfigWithLogging(
             'Try running "flutter pub get" to regenerate it.';
       } else {
         var notFoundMessage = '${file.path} does not exist.';
-        final String pubspecPath = fileSystem.path.absolute(
-          fileSystem.path.dirname(file.path),
-          'pubspec.yaml',
-        );
-        if (fileSystem.isFileSync(pubspecPath)) {
+        // The package config of a package is in its `.dart_tool` directory,
+        // next to its pubspec.yaml.
+        final Directory packageConfigDir = file.absolute.parent;
+        final Directory packageDir = packageConfigDir.basename == '.dart_tool'
+            ? packageConfigDir.parent
+            : packageConfigDir;
+        if (packageDir.childFile('pubspec.yaml').existsSync()) {
           notFoundMessage += '\nDid you run "flutter pub get" in this directory?';
         } else {
           notFoundMessage +=
