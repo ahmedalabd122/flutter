@@ -6,6 +6,7 @@ import 'dart:isolate';
 
 import 'package:meta/meta.dart';
 import 'package:package_config/package_config.dart';
+import 'package:yaml/yaml.dart';
 
 import '../base/common.dart';
 import '../base/file_system.dart';
@@ -54,7 +55,11 @@ Future<PackageConfig> currentPackageConfig({required ToolContext toolContext}) a
 
 /// Locates the `.dart_tool/package_config.json` relevant to [dir].
 ///
-/// Searches [dir] and all parent directories.
+/// Searches [dir] and its parent directories. The search does not continue
+/// above a directory that contains a `pubspec.yaml`, unless that package is
+/// part of a pub workspace, because only the packages of a pub workspace share
+/// the package config of a parent directory. A package config that is further
+/// up belongs to another package, for example to one in the home directory.
 ///
 /// Returns `null` if no package_config.json was found.
 // TODO(sigurdm): Only call this once per run - and read in from BuildInfo.
@@ -69,12 +74,40 @@ File? findPackageConfigFile(Directory dir) {
     if (candidatePackageConfigFile.existsSync()) {
       return candidatePackageConfigFile;
     }
+    if (!_mayUsePackageConfigOfParent(candidateDir)) {
+      return null;
+    }
     final Directory parentDir = candidateDir.parent;
     if (fileSystem.path.equals(parentDir.path, candidateDir.path)) {
       return null;
     }
     candidateDir = parentDir;
   }
+}
+
+/// Whether the package config that applies to [dir] can be the one of a parent
+/// directory.
+///
+/// This is `false` if [dir] is the root of a package that is not part of a pub
+/// workspace. Such a package has its own package config, which does not exist
+/// until "pub get" has run in [dir].
+bool _mayUsePackageConfigOfParent(Directory dir) {
+  final File pubspecFile = dir.childFile('pubspec.yaml');
+  if (!pubspecFile.existsSync()) {
+    return true;
+  }
+  final Object? pubspec;
+  try {
+    pubspec = loadYaml(pubspecFile.readAsStringSync());
+  } on YamlException {
+    // An invalid pubspec.yaml is reported by the code that needs its content.
+    return true;
+  } on FileSystemException {
+    return true;
+  }
+  // Pub requires `resolution: workspace` in each package of a workspace other
+  // than the workspace root.
+  return pubspec is! YamlMap || pubspec['resolution'] == 'workspace';
 }
 
 /// Locates the `.dart_tool/package_config.json` relevant to [dir].

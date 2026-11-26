@@ -2490,7 +2490,7 @@ Future<FlutterProject> someProject({
 }) async {
   final ToolContext(:FileSystem fs, :FlutterProjectFactory projectFactory) = toolContext;
   final Directory directory = fs.directory('some_project');
-  writePackageConfigFiles(directory: fs.currentDirectory, mainLibName: 'hello');
+  writePackageConfigFiles(directory: directory, mainLibName: 'hello');
   if (includePubspec) {
     directory.childFile('pubspec.yaml')
       ..createSync(recursive: true)

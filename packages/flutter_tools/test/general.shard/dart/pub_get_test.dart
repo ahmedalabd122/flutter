@@ -1214,6 +1214,7 @@ exit code: 66
     pkg.childFile('pubspec.yaml')
       ..createSync()
       ..writeAsStringSync('''
+      resolution: workspace
       flutter:
         generate: true
       ''');

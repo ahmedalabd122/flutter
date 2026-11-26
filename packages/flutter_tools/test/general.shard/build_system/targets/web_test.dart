@@ -2591,6 +2591,7 @@ console.log(mapName);
     // Create a pubspec.yaml with assets, variants, shaders, fonts, and notices.
     environment.projectDir.childFile('pubspec.yaml').writeAsStringSync('''
 name: my_app
+resolution: workspace
 flutter:
   assets:
     - images/logo.png
@@ -2789,6 +2790,7 @@ flutter:
 
       environment.projectDir.childFile('pubspec.yaml').writeAsStringSync('''
 name: my_app
+resolution: workspace
 flutter:
   assets:
     - images/logo.png
@@ -3514,6 +3516,7 @@ _flutter.loader.load({
         ..createSync(recursive: true)
         ..writeAsStringSync('''
 name: foo
+resolution: workspace
 flutter:
   assets:
     - assets/logo.png
@@ -4181,6 +4184,7 @@ _flutter.loader.load();
         ..createSync(recursive: true)
         ..writeAsStringSync('''
 name: foo
+resolution: workspace
 flutter:
   assets:
     - assets/logo.png
@@ -4569,6 +4573,7 @@ flutter:
       environment.defines[kIconTreeShakerFlag] = 'true';
       environment.projectDir.childFile('pubspec.yaml').writeAsStringSync('''
 name: foo
+resolution: workspace
 flutter:
   fonts:
     - family: MaterialIcons

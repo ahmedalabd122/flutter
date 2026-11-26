@@ -50,6 +50,42 @@ void main() {
       );
     });
 
+    // Regression test: https://github.com/flutter/flutter/issues/197237.
+    test('should not find a parent .dart_tool/package_config.json for a package that is not in '
+        'a pub workspace', () {
+      fileSystem.file('.dart_tool/package_config.json').createSync(recursive: true);
+      final Directory child = fileSystem.currentDirectory.childDirectory('child')
+        ..createSync(recursive: true);
+      child.childFile('pubspec.yaml').writeAsStringSync('name: child\n');
+
+      expect(findPackageConfigFile(child), isNull);
+      expect(findPackageConfigFile(child.childDirectory('lib')), isNull);
+      expect(
+        findPackageConfigFileOrDefault(child).path,
+        child.childDirectory('.dart_tool').childFile('package_config.json').path,
+      );
+    });
+
+    test('should find a parent .dart_tool/package_config.json for a package that is in a pub '
+        'workspace', () {
+      fileSystem.file('.dart_tool/package_config.json').createSync(recursive: true);
+      final Directory child = fileSystem.currentDirectory.childDirectory('child')
+        ..createSync(recursive: true);
+      child.childFile('pubspec.yaml').writeAsStringSync('name: child\nresolution: workspace\n');
+
+      expect(findPackageConfigFile(child), isNotNull);
+    });
+
+    test('should find a parent .dart_tool/package_config.json for a package with a pubspec.yaml '
+        'that cannot be parsed', () {
+      fileSystem.file('.dart_tool/package_config.json').createSync(recursive: true);
+      final Directory child = fileSystem.currentDirectory.childDirectory('child')
+        ..createSync(recursive: true);
+      child.childFile('pubspec.yaml').writeAsStringSync('name: [child\n');
+
+      expect(findPackageConfigFile(child), isNotNull);
+    });
+
     test('Works with a relative directory', () {
       final Directory child = fileSystem.currentDirectory.childDirectory('child');
 
