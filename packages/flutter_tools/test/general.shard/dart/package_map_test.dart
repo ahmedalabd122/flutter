@@ -76,6 +76,28 @@ void main() {
       expect(findPackageConfigFile(child), isNotNull);
     });
 
+    test('should find a parent .dart_tool/package_config.json for a package that joins a pub '
+        'workspace in its pubspec_overrides.yaml', () {
+      fileSystem.file('.dart_tool/package_config.json').createSync(recursive: true);
+      final Directory child = fileSystem.currentDirectory.childDirectory('child')
+        ..createSync(recursive: true);
+      child.childFile('pubspec.yaml').writeAsStringSync('name: child\n');
+      child.childFile('pubspec_overrides.yaml').writeAsStringSync('resolution: workspace\n');
+
+      expect(findPackageConfigFile(child), isNotNull);
+    });
+
+    test('should not find a parent .dart_tool/package_config.json for a package that leaves a pub '
+        'workspace in its pubspec_overrides.yaml', () {
+      fileSystem.file('.dart_tool/package_config.json').createSync(recursive: true);
+      final Directory child = fileSystem.currentDirectory.childDirectory('child')
+        ..createSync(recursive: true);
+      child.childFile('pubspec.yaml').writeAsStringSync('name: child\nresolution: workspace\n');
+      child.childFile('pubspec_overrides.yaml').writeAsStringSync('resolution:\n');
+
+      expect(findPackageConfigFile(child), isNull);
+    });
+
     test('should find a parent .dart_tool/package_config.json for a package with a pubspec.yaml '
         'that cannot be parsed', () {
       fileSystem.file('.dart_tool/package_config.json').createSync(recursive: true);
@@ -93,46 +115,6 @@ void main() {
       fileSystem.file('.dart_tool/package_config.json').createSync(recursive: true);
       fileSystem.currentDirectory = child;
       expect(findPackageConfigFile(fileSystem.directory('.')), isNotNull);
-    });
-  });
-
-  group('loadPackageConfigWithLogging', () {
-    late FileSystem fileSystem;
-    late BufferLogger logger;
-
-    setUp(() {
-      fileSystem = MemoryFileSystem.test();
-      logger = BufferLogger.test();
-    });
-
-    test('suggests "flutter pub get" if the package config of a package does not exist', () async {
-      fileSystem.file('pubspec.yaml').writeAsStringSync('name: my_app\n');
-      final File packageConfigFile = fileSystem.file('.dart_tool/package_config.json');
-
-      await expectLater(
-        loadPackageConfigWithLogging(packageConfigFile, logger: logger),
-        throwsToolExit(),
-      );
-      expect(
-        logger.errorText,
-        '.dart_tool/package_config.json does not exist.\n'
-        'Did you run "flutter pub get" in this directory?\n',
-      );
-    });
-
-    test('suggests a different directory if the package config and the pubspec.yaml do not '
-        'exist', () async {
-      final File packageConfigFile = fileSystem.file('.dart_tool/package_config.json');
-
-      await expectLater(
-        loadPackageConfigWithLogging(packageConfigFile, logger: logger),
-        throwsToolExit(),
-      );
-      expect(
-        logger.errorText,
-        '.dart_tool/package_config.json does not exist.\n'
-        'Did you run this command from the same directory as your pubspec.yaml file?\n',
-      );
     });
   });
 
@@ -306,6 +288,36 @@ void main() {
 
       expect(config, PackageConfig.empty);
       expect(logger.errorText, isEmpty);
+    });
+
+    test('suggests "flutter pub get" if the package config of a package does not exist', () async {
+      fileSystem.file('pubspec.yaml').writeAsStringSync('name: my_app\n');
+      final File packageConfigFile = fileSystem.file('.dart_tool/package_config.json');
+
+      await expectLater(
+        loadPackageConfigWithLogging(packageConfigFile, logger: logger),
+        throwsToolExit(),
+      );
+      expect(
+        logger.errorText,
+        '.dart_tool/package_config.json does not exist.\n'
+        'Did you run "flutter pub get" in this directory?\n',
+      );
+    });
+
+    test('suggests a different directory if the package config and the pubspec.yaml do not '
+        'exist', () async {
+      final File packageConfigFile = fileSystem.file('.dart_tool/package_config.json');
+
+      await expectLater(
+        loadPackageConfigWithLogging(packageConfigFile, logger: logger),
+        throwsToolExit(),
+      );
+      expect(
+        logger.errorText,
+        '.dart_tool/package_config.json does not exist.\n'
+        'Did you run this command from the same directory as your pubspec.yaml file?\n',
+      );
     });
   });
 }

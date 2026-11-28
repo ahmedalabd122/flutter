@@ -96,18 +96,29 @@ bool _mayUsePackageConfigOfParent(Directory dir) {
   if (!pubspecFile.existsSync()) {
     return true;
   }
-  final Object? pubspec;
-  try {
-    pubspec = loadYaml(pubspecFile.readAsStringSync());
-  } on YamlException {
-    // An invalid pubspec.yaml is reported by the code that needs its content.
-    return true;
-  } on FileSystemException {
-    return true;
-  }
   // Pub requires `resolution: workspace` in each package of a workspace other
-  // than the workspace root.
-  return pubspec is! YamlMap || pubspec['resolution'] == 'workspace';
+  // than the workspace root. It reads it from pubspec_overrides.yaml first.
+  for (final file in <File>[dir.childFile('pubspec_overrides.yaml'), pubspecFile]) {
+    if (!file.existsSync()) {
+      continue;
+    }
+    final Object? yaml;
+    try {
+      yaml = loadYaml(file.readAsStringSync());
+    } on YamlException {
+      // An invalid file is reported by the code that needs its content.
+      return true;
+    } on FileSystemException {
+      return true;
+    }
+    if (yaml is YamlMap && yaml.containsKey('resolution')) {
+      return yaml['resolution'] == 'workspace';
+    }
+    if (yaml is! YamlMap && file == pubspecFile) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /// Locates the `.dart_tool/package_config.json` relevant to [dir].
